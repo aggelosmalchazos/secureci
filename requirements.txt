@@ -1,0 +1,2 @@
+# Exact version, so the container build is repeatable and Trivy can check it.
+PyYAML==6.0.5
