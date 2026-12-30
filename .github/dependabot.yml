@@ -2,19 +2,27 @@ version: 2
 updates:
   # Keeps the SHA-pinned actions in .github/workflows up to date.
   # Review each PR before merging; do not auto-merge updates to security tooling.
+  # The cooldown on every entry skips releases newer than 7 days, so there is time for a
+  # hijacked release to be noticed. Security updates are not delayed by it.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
 
   # requirements.txt and pyproject.toml
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
 
   # The digest-pinned base image in Dockerfile
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
