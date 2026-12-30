@@ -59,8 +59,8 @@ UNTRUSTED = [
     )
 ]
 
-# ${{ ... }}, where a quoted string inside may itself contain "}}".
-EXPRESSION = re.compile(r"\$\{\{((?:'[^']*'|[^'])*?)\}\}")
+# The rest of an expression after "${{". A quoted string may itself contain "}}".
+EXPRESSION_END = re.compile(r"((?:'[^']*'|[^'}]|\}(?!\}))*+)\}\}")
 # github.event.issue.title and similar, but not steps.github.outputs.x.
 CONTEXT_PATH = re.compile(r"(?<![\w.-])github(?:\.(?:[\w-]+|\*))*", re.IGNORECASE)
 
@@ -163,17 +163,22 @@ def _scripts(step: dict[str, yaml.Node]) -> Iterator[yaml.Node]:
 
 def _check_injection(script: yaml.Node) -> Iterator[Finding]:
     text = _scalar(script, "a script")
-    for expression in EXPRESSION.finditer(text):
+    start = text.find("${{")
+    while start != -1:
+        line = _line(script)
+        if script.style == "|":  # the text starts on the line after the "|"
+            line += 1 + text.count("\n", 0, start)
+        expression = EXPRESSION_END.match(text, start + 3)
+        if not expression:  # GitHub rejects this too
+            raise WorkflowError(f"line {line}: '${{{{' is never closed")
         for path in _untrusted_paths(expression[1]):
-            line = _line(script)
-            if script.style == "|":  # the text starts on the line after the "|"
-                line += 1 + text.count("\n", 0, expression.start())
             yield Finding(
                 line,
                 "script-injection",
                 f"{path!r} can be set by an outsider and is pasted into a script; "
                 "pass it through 'env' instead",
             )
+        start = text.find("${{", expression.end())
 
 
 def _untrusted_paths(expression: str) -> Iterator[str]:
