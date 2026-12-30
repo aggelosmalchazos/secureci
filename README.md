@@ -53,6 +53,65 @@ docker run --rm -v "$PWD:/repo:ro" secureci
 - This is a learning project. For real use, [zizmor](https://github.com/zizmorcore/zizmor)
   checks far more.
 
+## Security pipeline
+
+Every pull request to this repository is checked by three scanners.
+
+| Check | Tool | What it catches | When it runs |
+|---|---|---|---|
+| Static analysis | Semgrep | Risky patterns in code and config | Pull requests, pushes to `main`, weekly |
+| Secret scanning | Gitleaks | Passwords and keys anywhere in the git history | Pull requests, pushes to `main`, weekly |
+| Dependencies and config | Trivy | Known vulnerabilities in dependencies, unsafe Dockerfile settings | Pull requests, pushes to `main`, weekly |
+
+The weekly run is there because new vulnerabilities are published even when the code does
+not change. Dependabot also proposes updates for actions, Python packages and the Docker
+base image.
+
+### Design decisions
+
+- **Actions are pinned to commit SHAs.** A tag can be moved to different code, which is
+  how the Trivy action was attacked
+  ([advisory](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23),
+  [Aqua's write-up](https://www.aquasec.com/blog/trivy-supply-chain-attack/)).
+- **The token is read-only.** If a scanner were compromised, it could not change the
+  repository.
+- **Findings fail the build.** A warning that does not block anything is easy to ignore.
+- **Trivy reports only HIGH and CRITICAL problems that have a fix.** Every failure is
+  then something that can be acted on.
+
+### Results
+
+| Tool | Findings | Real | False positive | Fixed |
+|---|---|---|---|---|
+| Semgrep | 1 (reported in 3 places) | 1 | 0 | 1 |
+| Gitleaks | 0 | 0 | 0 | 0 |
+| Trivy | 0 | 0 | 0 | 0 |
+
+The [findings log](docs/findings.md) explains each decision. It also covers two bugs the
+scanners missed, found by testing the tool with hostile input.
+
+### Run the scanners locally
+
+```bash
+semgrep scan --config auto
+gitleaks git
+trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed .
+```
+
+### Limitations of the pipeline
+
+- The running program is not tested for vulnerabilities (no DAST).
+- The built container image is not scanned, only the `Dockerfile`.
+- The Semgrep image in the workflow is not pinned to a digest.
+- Semgrep skips Dependabot pull requests, and skips the `tests` folder by default.
+- Static analysis produces false positives, so its output needs a person to review it.
+
+### What I learned
+
+-
+-
+-
+
 ## Development
 
 ```bash
