@@ -206,3 +206,8 @@ def test_github_script_input_is_code_but_other_inputs_are_not():
 def test_unreadable_workflow_is_an_error_not_a_pass(text):
     with pytest.raises(WorkflowError):
         check_workflow(text)
+
+
+def test_deeply_nested_file_is_an_error_not_a_crash():
+    with pytest.raises(WorkflowError, match="nested too deeply"):
+        check_workflow("[" * 5000)

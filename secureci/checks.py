@@ -71,6 +71,8 @@ def check_workflow(text: str) -> list[Finding]:
         root = yaml.compose(text, Loader=yaml.SafeLoader)
     except yaml.YAMLError as error:
         raise WorkflowError(f"invalid YAML: {error}") from error
+    except RecursionError as error:
+        raise WorkflowError("the YAML is nested too deeply") from error
 
     if root is None:
         raise WorkflowError("the file is empty")
