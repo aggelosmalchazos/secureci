@@ -2,11 +2,11 @@
 
 Every result from the security checks, what was decided, and why.
 
-- First failing CI run: not recorded yet (the repository has not been pushed)
-- First passing CI run: not recorded yet
+- First failing CI run: [52777134034](https://github.com/aggelosmalchazos/secureci/actions/runs/52777134034) (Semgrep failed)
+- First passing CI run with the fix: [52780197763](https://github.com/aggelosmalchazos/secureci/actions/runs/52780197763) (all three passed)
 
-Until then, the results below come from running the same three scanners locally on
-2026-12-30: Semgrep 1.190.0, Gitleaks and Trivy 0.77.0.
+The details below come from running the same three scanners locally on 2026-12-30:
+Semgrep 1.190.0, Gitleaks and Trivy 0.77.0.
 
 ## Scanner findings
 

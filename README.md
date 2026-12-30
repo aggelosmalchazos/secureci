@@ -1,5 +1,7 @@
 # secureci
 
+![Security checks](https://github.com/aggelosmalchazos/secureci/actions/workflows/security.yml/badge.svg)
+
 A small command-line tool that checks GitHub Actions workflows for risky settings.
 
 I built it to understand how CI pipelines get attacked. In March 2026, attackers moved
@@ -108,9 +110,12 @@ trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed .
 
 ### What I learned
 
--
--
--
+- **A version tag is not a fixed version.** Whoever controls an action can point `v4` at
+  different code, so pinning to a commit SHA is the only way to know what will run.
+- **A green tick needs reading.** Dependabot's pull requests passed while `main` was
+  failing, because Semgrep, the check that was failing, is skipped on them.
+- **Scanners do not replace testing.** All three missed that a crafted file could hang the
+  tool for over 20 seconds. Feeding it hostile input is what found that.
 
 ## Development
 
