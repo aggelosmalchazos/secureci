@@ -206,3 +206,19 @@ def test_github_script_input_is_code_but_other_inputs_are_not():
 def test_unreadable_workflow_is_an_error_not_a_pass(text):
     with pytest.raises(WorkflowError):
         check_workflow(text)
+
+
+def test_deeply_nested_file_is_an_error_not_a_crash():
+    with pytest.raises(WorkflowError, match="nested too deeply"):
+        check_workflow("[" * 5000)
+
+
+def test_unclosed_expressions_are_rejected_without_rescanning_the_file():
+    # Used to take over 20 seconds: every "${{" searched to the end of the file.
+    with pytest.raises(WorkflowError, match="line 5: .* never closed"):
+        check_workflow(step('run: "' + "${{ " * 20_000 + '"'))
+
+
+def test_every_expression_on_a_line_is_checked():
+    text = step("run: echo ${{ github.sha }} it's ${{ github.head_ref }}")
+    assert found(text) == [(5, "script-injection")]
